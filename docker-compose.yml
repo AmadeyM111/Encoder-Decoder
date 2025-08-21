@@ -1,0 +1,103 @@
+version: '3.8'
+
+services:
+  # Основной сервис для обучения моделей
+  bert-comparison:
+    build: .
+    container_name: bert-comparison
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./experiments:/app/experiments
+      - ./logs:/app/logs
+    environment:
+      - PYTHONPATH=/app
+      - TRANSFORMERS_CACHE=/app/models/.cache
+      - HF_HOME=/app/models/.cache
+      - WANDB_DISABLED=true
+    command: python elegant_bert_pipeline.py
+    
+  # Сервис для GPU обучения (если доступно)
+  bert-gpu:
+    build: .
+    container_name: bert-gpu
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - PYTHONPATH=/app
+      - TRANSFORMERS_CACHE=/app/models/.cache
+      - HF_HOME=/app/models/.cache
+      - WANDB_DISABLED=true
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./experiments:/app/experiments
+      - ./logs:/app/logs
+    command: python roberta_optimizer.py
+    profiles:
+      - gpu
+
+  # Jupyter сервис для интерактивной работы
+  jupyter:
+    build: .
+    container_name: bert-jupyter
+    ports:
+      - "8888:8888"
+    volumes:
+      - ./:/app
+    environment:
+      - PYTHONPATH=/app
+      - JUPYTER_ENABLE_LAB=yes
+    command: >
+      bash -c "pip install jupyterlab && 
+               jupyter lab --ip=0.0.0.0 --port=8888 --no-browser --allow-root 
+               --NotebookApp.token='' --NotebookApp.password=''"
+    profiles:
+      - jupyter
+
+  # Сервис для экспериментов
+  experiments:
+    build: .
+    container_name: bert-experiments
+    volumes:
+      - ./data:/app/data
+      - ./models:/app/models
+      - ./results:/app/results
+      - ./experiments:/app/experiments
+      - ./logs:/app/logs
+    environment:
+      - PYTHONPATH=/app
+      - TRANSFORMERS_CACHE=/app/models/.cache
+      - HF_HOME=/app/models/.cache
+      - WANDB_DISABLED=true
+    command: python experimental_bert_optimizer.py
+    profiles:
+      - experiments
+
+volumes:
+  models_cache:
+  results_data:
+  experiments_data:
+
+# Команды для запуска:
+#
+# Базовое сравнение:
+# docker-compose up bert-comparison
+#
+# GPU обучение:
+# docker-compose --profile gpu up bert-gpu
+#
+# Jupyter для интерактивной работы:
+# docker-compose --profile jupyter up jupyter
+# Затем откройте http://localhost:8888
+#
+# Эксперименты:
+# docker-compose --profile experiments up experiments
+#
+# Сборка образа:
+# docker-compose build
+#
+# Очистка:
+# docker-compose down --volumes --rmi all
