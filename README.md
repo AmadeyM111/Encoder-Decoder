@@ -59,15 +59,9 @@ pip install -r requirements.txt
 ### Запуск сравнения моделей
 
 ```python
-# Элегантное сравнение
-python src/elegant_bert_pipeline.py
 
 # Финальное сравнение с IMDB
 python src/final_bert_comparison.py
-
-# Оптимизация RoBERTa
-python src/roberta_optimizer.py
-```
 
 ### Использование в коде
 
